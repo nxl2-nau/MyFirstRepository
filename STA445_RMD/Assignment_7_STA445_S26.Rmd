@@ -1,0 +1,304 @@
+---
+title: "STA_445_Assignment 7"
+author: "Nirvana Lundahl"
+output: pdf_document
+---
+
+Load your packages here:
+```{r include=FALSE}
+library(tidyverse)
+library(latex2exp)
+library(ggrepel)
+library(faraway)
+library(stringr)
+library(cowplot)
+```
+
+## Problem 1: 
+
+The `infmort` data set from the package `faraway` gives the infant mortality rate for a variety of countries. The information is relatively out of date, but will be fun to graph. Visualize the data using by creating scatter plots of mortality vs income while faceting using `region` and setting color by `oil` export status. Utilize a $\log_{10}$ transformation for both `mortality` and `income` axes. This can be done either by doing the transformation inside the `aes()` command or by utilizing the `scale_x_log10()` or `scale_y_log10()` layers. The critical difference is if the scales are on the original vs log transformed scale. Experiment with both and see which you prefer.
+    
+a.  The `rownames()` of the table gives the country names and you should create a new column that contains the country names. *`rownames`
+```{r}
+infmort <- infmort %>%
+  mutate(country = rownames(infmort) %>% str_trim())
+```
+
+```{r}
+head(infmort$country)
+```
+
+
+
+b. Create scatter plots with the `log10()` transformation inside the `aes()`command.
+```{r message=FALSE, warning=FALSE}
+ggplot(data = infmort) +
+  geom_point(aes(x = log10(income), y = log10(mortality), color = oil)) +
+  facet_wrap(~ region)
+```
+
+
+c. Create the scatter plots using the `scale_x_log10()` and `scale_y_log10()`.Set the major and minor breaks to be useful and aesthetically pleasing.Comment on which version you find easier to read.
+```{r message=FALSE, warning=FALSE}
+ggplot(data = infmort) +
+  geom_point(aes(x = income, y = mortality, color = oil)) +
+  facet_wrap(~ region) +
+  scale_x_log10(
+    breaks = c(100, 500, 1000, 5000, 10000, 20000),
+    minor_breaks = c(200, 300, 400, 2000, 3000, 4000)
+  ) +
+  scale_y_log10(
+    breaks = c(5, 10, 20, 50, 100, 200),
+    minor_breaks = c(6, 7, 8, 9, 15, 30, 40, 60, 80)
+  )
+```
+
+The version using scale_x_log10() and scale_y_log10() is easier to read to me 
+because the axes remain labeled in the original units rather than logarithmic 
+values. Which in my opinion makes it easier to interpret actual income and 
+mortality levels while still being able to visualize the spread in the data.
+
+
+d.  The package `ggrepel` contains functions `geom_text_repel()` and `geom_label_repel()` that mimic the basic `geom_text()` and `geom_label()`functions in `ggplot2`, but work to make sure the labels don't overlap.  Select 10-15 countries to label and do so using the `geom_text_repel()` function.
+```{r}
+label_data <- infmort %>%
+  slice_max(mortality, n = 12)
+```
+```{r message=FALSE, warning=FALSE}
+ggplot(data = infmort) +
+  geom_point(aes(x = income, y = mortality, color = oil)) +
+  facet_wrap(~ region) +
+  scale_x_log10(
+    breaks = c(100, 500, 1000, 5000, 10000, 20000)
+  ) +
+  scale_y_log10(
+    breaks = c(5, 10, 20, 50, 100, 200)
+  ) +
+  geom_text_repel(
+    data = label_data,
+    aes(x = income, y = mortality, label = country),
+    size = 3
+  )
+```
+
+
+## Problem 2
+
+Using the `datasets::trees` data, complete the following:
+```{r}
+data(trees)
+```
+
+
+a. Create a regression model for $y=$ `Volume` as a function of $x=$ `Height`.
+```{r}
+tree_mod <- lm(Volume ~ Height, data = trees)
+
+summary(tree_mod)
+```
+
+    
+b. Using the str(your model's name) command, to get a list of all the information stored in the linear model object.  Use $ to extract the slope and intercept of the regression line (the coefficients).
+```{r}
+str(tree_mod)
+
+tree_mod$coefficients
+```
+
+
+c. Using `ggplot2`, create a scatter plot of Volume vs Height. 
+```{r}
+ggplot(data = trees) +
+  geom_point(aes(x = Height, y = Volume)) +
+  labs(
+    x = "Height (ft)",
+    y = "Volume (cubic feet)",
+    title = "Scatter plot of Tree Volume vs Height"
+  )
+```
+
+
+d. Create a nice white filled rectangle to add text information to using by adding the following annotation layer.
+annotate('rect', xmin=65, xmax=75, ymin=60, ymax=74, fill='white', color='black')
+```{r}
+ggplot(data = trees) +
+  geom_point(aes(x = Height, y = Volume)) +
+  labs(
+    x = "Height (ft)",
+    y = "Volume (cubic feet)",
+    title = "Scatter plot of Tree Volume vs Height"
+  ) +
+  annotate(
+    "rect",
+    xmin = 65, xmax = 75,
+    ymin = 60, ymax = 74,
+    fill = "white",
+    color = "black"
+  ) +
+  annotate(
+    "text",
+    x = 70, y = 67,
+    label = "Regression line: Volume increases with Height"
+  )
+```
+
+
+e. Add some annotation text to write the equation of the line
+        $\hat{y}_i = -87.12 + 1.54x_i$ in the text area.
+```{r}
+ggplot(data = trees) +
+  geom_point(aes(x = Height, y = Volume)) +
+  labs(
+    x = "Height (ft)",
+    y = "Volume (cubic feet)",
+    title = "Scatter plot of Tree Volume vs Height"
+  ) +
+  annotate(
+    "rect",
+    xmin = 65, xmax = 75,
+    ymin = 60, ymax = 74,
+    fill = "white",
+    color = "black"
+  ) +
+  annotate(
+    "text",
+    x = 70, y = 67,
+    label = TeX("$\\hat{y}_i = -87.12 + 1.54x_i$"),
+    parse = TRUE
+  )
+```
+
+        
+f.   Add annotation to add $R^2 = 0.358$
+```{r}
+ggplot(data = trees) +
+  geom_point(aes(x = Height, y = Volume)) +
+  labs(
+    x = "Height (ft)",
+    y = "Volume (cubic feet)",
+    title = "Scatter plot of Tree Volume vs Height"
+  ) +
+  annotate(
+    "rect",
+    xmin = 65, xmax = 75,
+    ymin = 60, ymax = 74,
+    fill = "white",
+    color = "black"
+  ) +
+  annotate(
+    "text",
+    x = 70, y = 68,
+    label = TeX("$\\hat{y}_i = -87.12 + 1.54x_i$"),
+    parse = TRUE
+  ) +
+  annotate(
+    "text",
+    x = 70, y = 63,
+    label = TeX("$R^2 = 0.358$"),
+    parse = TRUE)
+```
+
+
+g. Add the regression line in red. The most convenient layer function to use is `geom_abline()`. 
+```{r}
+intercept <- -87.12
+slope <- 1.54
+
+ggplot(data = trees) +
+  geom_point(aes(x = Height, y = Volume)) +
+  geom_abline(intercept = intercept, slope = slope, color = "red") +
+  labs(
+    x = "Height (ft)",
+    y = "Volume (cubic feet)",
+    title = "Scatter plot of Tree Volume vs Height with Regression Line"
+  ) +
+  annotate(
+    "rect",
+    xmin = 65, xmax = 75,
+    ymin = 60, ymax = 74,
+    fill = "white",
+    color = "black"
+  ) +
+  annotate(
+    "text",
+    x = 70, y = 68,
+    label = TeX("$\\hat{y}_i = -87.12 + 1.54x_i$"),
+    parse = TRUE
+  ) +
+  annotate(
+    "text",
+    x = 70, y = 63,
+    label = TeX("$R^2 = 0.358$"),
+    parse = TRUE)
+```
+
+
+## Problem 3
+
+In `datasets::Titanic` table summarizes the survival of passengers aboard the ocean liner *Titanic*. It includes information about passenger class, sex, and age (adult or child). Create a bar graph showing the number of individuals that survived based on the passenger `Class`, `Sex`, and `Age` variable information. You'll need to use faceting and/or color to get all four variables on the same graph. Make sure that differences in survival among different classes of children are perceivable.  *Unfortunately, the data is stored as a `table`and to expand it to a data frame, the following code can be used.*
+    
+    ```{r eval=FALSE}
+    Titanic <- Titanic %>% as.data.frame()
+    ```
+```{r}
+Titanic_df <- as.data.frame(Titanic)
+
+head(Titanic_df)
+```
+
+a. Make this graph using the default theme. *If you use color to denote survivorship, modify the color scheme so that a cold color denotes death.*
+```{r}
+ggplot(Titanic_df, aes(x = Class, y = Freq, fill = Survived)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_fill_manual(values = c("No" = "steelblue", "Yes" = "salmon")) + 
+  facet_grid(Age ~ Sex) +  
+  labs(
+    title = "Titanic Survival by Class, Sex, and Age",
+    x = "Passenger Class",
+    y = "Number of Passengers",
+    fill = "Survived"
+  )
+```
+
+
+b. Make this graph using the `theme_bw()` theme.
+```{r}
+ggplot(Titanic_df, aes(x = Class, y = Freq, fill = Survived)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_fill_manual(values = c("No" = "steelblue", "Yes" = "salmon")) +  
+  facet_grid(Age ~ Sex) +  
+  labs(
+    title = "Titanic Survival by Class, Sex, and Age",
+    x = "Passenger Class",
+    y = "Number of Passengers",
+    fill = "Survived"
+  ) +
+  theme_bw()
+```
+
+c. Make this graph using the `cowplot::theme_minimal_hgrid()` theme.
+```{r}
+ggplot(Titanic_df, aes(x = Class, y = Freq, fill = Survived)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  scale_fill_manual(values = c("No" = "steelblue", "Yes" = "salmon")) +  
+  facet_grid(Age ~ Sex) +  
+  labs(
+    title = "Titanic Survival by Class, Sex, and Age",
+    x = "Passenger Class",
+    y = "Number of Passengers",
+    fill = "Survived"
+  ) +
+  cowplot::theme_minimal_hgrid()
+```
+
+d. Why would it be beneficial to drop the vertical grid lines?
+
+I think there are multiple reasons dropping the vertical grid lines is 
+beneficial, for starters, vertical grid lines intersect the bars and can make 
+the plot feel "busy". Also, I feel like without vertical lines, the reader’s 
+eye is naturally drawn to differences in bar heights, which is exactly what 
+the plot is trying to show.
+    
+
+
+
